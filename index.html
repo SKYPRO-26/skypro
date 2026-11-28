@@ -1122,8 +1122,11 @@ function ekstreRows(cariId,bas,bit){
   let run=devir; for(const r of rows){ run+=r.b-r.a; r.bak=r2(run); }
   return {devir:r2(devir),rows,son:r2(run)};
 }
+// fatura ek bilgileri (faturaDetay modülü): açıklama 2-3, plaka, tonaj
+const fdTon = v => (+v).toLocaleString("tr-TR",{maximumFractionDigits:3});
+const fdEk = h => [h.aciklama2,h.aciklama3,h.plaka?"Plaka "+h.plaka:"",h.tonaj?fdTon(h.tonaj)+" ton":""].filter(Boolean);
 function hAciklama(h){
-  let s=h.aciklama||"";
+  let s=[h.aciklama,...fdEk(h)].filter(Boolean).join(" · ");
   if(h.kanal) s=(KANAL_ALL[h.kanal]||"")+(h.hesapId?" · "+hesapAd(h.hesapId):"")+(s?" · "+s:"");
   if(h.cekId){ const k=S.cekler.get(h.cekId); if(k) s+=(s?" · ":"")+(k.tur==="senet"?"Senet":"Çek")+" "+(k.no||"")+" vade "+trDate(k.vade); }
   return s;
@@ -1254,7 +1257,7 @@ function vIslemler(){
     if(f.tur==="th"){ if(!["tahsilat","odeme"].includes(h.tur)) return false; }
     else if(f.tur && h.tur!==f.tur) return false;
     if(f.bas&&h.tarih<f.bas) return false; if(f.bit&&h.tarih>f.bit) return false;
-    if(q){ const s=(cariAd(h.cariId)+" "+hesapAd(h.hesapId)+" "+(h.belgeNo||"")+" "+(h.aciklama||"")+" "+(h.kategori||"")).toLocaleLowerCase("tr"); if(!s.includes(q)) return false; }
+    if(q){ const s=(cariAd(h.cariId)+" "+hesapAd(h.hesapId)+" "+(h.belgeNo||"")+" "+(h.aciklama||"")+" "+fdEk(h).join(" ")+" "+(h.kategori||"")).toLocaleLowerCase("tr"); if(!s.includes(q)) return false; }
     return true;
   });
   let tT=0,tO=0; for(const h of rows){ if(h.tur==="tahsilat") tT+=tl(h); if(h.tur==="odeme") tO+=tl(h); }
@@ -1782,6 +1785,7 @@ function islemForm(opt={}){
   const kat=`<datalist id="katList">${katListe().map(k=>`<option value="${esc(k)}">`).join("")}</datalist>`;
   const by=h?.by?`<span class="small muted" id="byInfo"></span>`:"<span></span>";
   /* kayıtlı işlemde tür düzeltme: bütün türler arasında (çek/senet bağlantılı ve kilitli kayıtlar hariç) */
+  const FD=modulAcik("faturaDetay");
   const degisTur=h&&!lock&&!cekLinked&&!["cek","senet","kcek","ksenet","ciro"].includes(h.kanal)&&turSec.includes(h.tur)?turSec:[];
   islemCiz(opt,h?TUR[h.tur]+" düzenle":kop?TUR[kop.tur]+" · kopya":(st.cari&&!opt.inline&&S.cariler.get(st.cari)?"Yeni işlem · "+S.cariler.get(st.cari).unvan:"Yeni işlem"),`<form class="form" id="iForm">
     ${h?(degisTur.length>1?`<div class="f w"><label>İşlem türü <span class="muted" style="font-weight:400">— yanlış girildiyse düzeltebilirsiniz</span></label><div class="seg" id="turSeg">${degisTur.map(t=>`<button type="button" data-t="${t}" aria-pressed="${st.tur===t}">${TUR[t]}</button>`).join("")}</div>${h.tahakkukId?`<span class="hint">Bu kayıt aylık tahakkukla oluşturuldu; türünü değiştirirseniz tahakkuk ekranında o ay için yeniden "bekliyor" görünebilir.</span>`:""}<span class="hint" id="turUyari" hidden></span></div>`:""):`<div class="f w"><label>İşlem türü</label><div class="seg" id="turSeg">${turSec.map(t=>`<button type="button" data-t="${t}" aria-pressed="${st.tur===t}">${TUR[t]}</button>`).join("")}</div></div>`}
@@ -1805,7 +1809,11 @@ function islemForm(opt={}){
     <div class="f" data-g="kat"><label for="i_kat" id="l_kat">Kategori</label><input type="text" id="i_kat" name="kategori" list="katList" value="${esc(h?.kategori||"")}">${kat}<datalist id="gelirList">${turListe("gelir").map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="giderList">${turListe("gider").map(t=>`<option value="${esc(t)}">`).join("")}</datalist></div>
     <div class="f" data-g="kdv"><label for="i_kdv">KDV oranı (tutar KDV dahil)</label><select id="i_kdv" name="kdv">${[["20","%20"],["10","%10"],["1","%1"],["0","%0 (istisna / ihracat)"],["","Belirtilmedi"]].map(([v,t])=>`<option value="${v}" ${(h?(h.kdv>=0?String(h.kdv):""):"20")===v?"selected":""}>${t}</option>`).join("")}</select></div>
     <div class="f" data-g="belge"><label for="i_belge">Belge no</label><input type="text" id="i_belge" name="belgeNo" value="${esc(h?.belgeNo||"")}"><span class="hint" id="i_belgeOto" hidden>STK serisinden sıradaki numara verildi; silebilir veya değiştirebilirsiniz.</span></div>
-    <div class="f w"><label for="i_ack">Açıklama</label><input type="text" id="i_ack" name="aciklama" value="${esc(h?.aciklama||"")}"></div>
+    <div class="f w"><label for="i_ack" id="l_ack">Açıklama</label><input type="text" id="i_ack" name="aciklama" value="${esc(h?.aciklama||"")}"></div>
+    ${FD?`<div class="f w" data-g="fd"><label for="i_ack2">Açıklama 2</label><input type="text" id="i_ack2" name="aciklama2" value="${esc(h?.aciklama2||kop?.aciklama2||"")}"></div>
+    <div class="f w" data-g="fd"><label for="i_ack3">Açıklama 3</label><input type="text" id="i_ack3" name="aciklama3" value="${esc(h?.aciklama3||kop?.aciklama3||"")}"></div>
+    <div class="f" data-g="fd"><label for="i_plaka">Plaka</label><input type="text" id="i_plaka" name="plaka" value="${esc(h?.plaka||kop?.plaka||"")}" placeholder="34 ABC 123" style="text-transform:uppercase" autocomplete="off" list="plakaList"><datalist id="plakaList">${[...new Set(S.hareketler.map(x=>x.plaka).filter(Boolean))].sort().map(p=>`<option value="${esc(p)}">`).join("")}</datalist></div>
+    <div class="f" data-g="fd"><label for="i_ton">Tonaj (ton)</label><input type="text" id="i_ton" name="tonaj" inputmode="decimal" value="${h?.tonaj?fdTon(h.tonaj):""}" placeholder="0,000"></div>`:""}
     ${!h?`<div class="f w" id="etkiYer"></div>`:""}
     <p class="err" id="mErr" hidden></p></form>`,
     `${h&&!lock?`<button class="btn danger" data-act="islemSil" data-id="${h.id}" data-w>Sil</button>`:by}${h&&!lock?by:""}<div class="btns">${h&&!cekLinked&&!["cek","senet","kcek","ksenet","ciro"].includes(h.kanal)&&turSec.includes(h.tur)?`<button class="btn" data-act="islemKopya" data-id="${h.id}" data-w title="Bu kaydın bilgileriyle yeni bir kayıt aç">Kopyala</button>`:""}<button class="btn" data-act="close">${lock?"Kapat":"Vazgeç"}</button>${lock?"":`<button class="btn pri" type="submit" form="iForm" data-w>Kaydet</button>`}</div>`);
@@ -1858,7 +1866,7 @@ function islemForm(opt={}){
     show("cek",yeniCek); show("cekb",yeniCek&&(k==="cek"||k==="kcek")); show("kes",yeniCek&&(k==="cek"||k==="senet"));
     show("vade",["satis","alis","borc_dekont","alacak_dekont"].includes(t));
     const fat=t==="satis"||t==="alis";
-    show("kat",["hesap_giris","hesap_cikis"].includes(t)||fat); show("kdv",fat);
+    show("kat",["hesap_giris","hesap_cikis"].includes(t)||fat); show("kdv",fat); show("fd",fat&&FD); if(FD) $("#l_ack").textContent=fat?"Açıklama 1":"Açıklama";
     $("#l_kat").textContent=t==="satis"?"Gelir türü":t==="alis"?"Gider türü":"Kategori";
     $("#i_kat").setAttribute("list",t==="satis"?"gelirList":t==="alis"?"giderList":"katList");
     if(fat && !h && !$("#i_kat").dataset.el){ const vt=S.cariler.get(st.cari)?.varsayilanTur; const L=turListe(t==="satis"?"gelir":"gider"); $("#i_kat").value=vt&&(L.includes(vt)||!katListe().includes(vt))?vt:(t==="satis"?"Mal satışı":""); }
@@ -1963,6 +1971,10 @@ function islemForm(opt={}){
     if(!["hesap_giris","hesap_cikis","satis","alis"].includes(t)) delete rec.kategori;
     if(["hesap_giris","hesap_cikis","satis","alis"].includes(t)){ rec.kategori=(fd.kategori||"").trim().replace(/\s+/g," "); if(rec.kategori&&rec.kategori!=="POS / kredi kartı tahsilatı"&&!katListe().some(x=>x.toLocaleLowerCase("tr")===rec.kategori.toLocaleLowerCase("tr"))) turEkle(turYonu(rec),rec.kategori); }
     if(t==="satis"||t==="alis"){ if(fd.kdv==="") delete rec.kdv; else rec.kdv=+fd.kdv; } else delete rec.kdv;
+    if((t==="satis"||t==="alis")&&FD){ const tn=String(fd.tonaj||"").trim(), ton=tn?num(tn):0; if(tn&&!(ton>0)) return showErr("Tonajı sayı olarak girin (örn. 25,5).");
+      rec.aciklama2=String(fd.aciklama2||"").trim(); rec.aciklama3=String(fd.aciklama3||"").trim(); rec.plaka=String(fd.plaka||"").trim().toLocaleUpperCase("tr").replace(/\s+/g," "); rec.tonaj=ton?Math.round(ton*1000)/1000:0;
+      for(const k of ["aciklama2","aciklama3","plaka","tonaj"]) if(!rec[k]) delete rec[k]; }
+    else if(t!=="satis"&&t!=="alis") for(const k of ["aciklama2","aciklama3","plaka","tonaj"]) delete rec[k];
     if(!$("#i_ht").closest(".f").hidden){ const v=num(fd.hesapTutar); if(!(v>0)) return showErr("Hesaba geçen tutarı girin."); if(t==="virman") rec.hedefTutar=r2(v); else rec.hesapTutar=r2(v); }
     else { delete rec.hesapTutar; delete rec.hedefTutar; }
     if(t==="virman") rec.hedefHesapId=fd.hedefHesapId; else delete rec.hedefHesapId;
@@ -2125,8 +2137,9 @@ function cariSheet(liste){
   return {name:"Cari bakiyeler",rows};
 }
 function islemSheet(list){
-  const rows=[["Tarih","İşlem","Cari","Hesap","Hedef hesap","Ödeme şekli","Belge no","Açıklama","Kategori","Vade","Tutar","Para birimi","Kur","TL tutar"]];
-  for(const h of list) rows.push([trDate(h.tarih),TUR[h.tur],h.cariId?cariAd(h.cariId):"",h.hesapId?hesapAd(h.hesapId):"",h.hedefHesapId?hesapAd(h.hedefHesapId):"",KANAL_ALL[h.kanal]||"",h.belgeNo||"",h.aciklama||"",h.kategori||"",h.vade?trDate(h.vade):"",h.tutar,h.doviz,h.kur||1,r2(tl(h))]);
+  const FD=modulAcik("faturaDetay")||list.some(h=>fdEk(h).length);
+  const rows=[["Tarih","İşlem","Cari","Hesap","Hedef hesap","Ödeme şekli","Belge no","Açıklama",...(FD?["Açıklama 2","Açıklama 3","Plaka","Tonaj (ton)"]:[]),"Kategori","Vade","Tutar","Para birimi","Kur","TL tutar"]];
+  for(const h of list) rows.push([trDate(h.tarih),TUR[h.tur],h.cariId?cariAd(h.cariId):"",h.hesapId?hesapAd(h.hesapId):"",h.hedefHesapId?hesapAd(h.hedefHesapId):"",KANAL_ALL[h.kanal]||"",h.belgeNo||"",h.aciklama||"",...(FD?[h.aciklama2||"",h.aciklama3||"",h.plaka||"",h.tonaj||""]:[]),h.kategori||"",h.vade?trDate(h.vade):"",h.tutar,h.doviz,h.kur||1,r2(tl(h))]);
   return {name:"İşlemler",rows};
 }
 function cekSheet(){
@@ -4072,7 +4085,8 @@ function tkAySeciciBagla(on,ay,degis){ $("#"+on+"_onc").addEventListener("click"
 const sonrakiAySonu = d => iso(new Date(+d.slice(0,4),+d.slice(5,7)+1,0));
 // SKY Mali Müşavirlik'te e-posta modülü ayarlanmamışsa açık gelir; diğer firmalarda kapalı
 const skyFirma = () => { const u=(S.ayar?.firma?.unvan||"").toLocaleUpperCase("tr"); return /\bSKY\b/.test(u)&&/MÜŞAV|MUSAV/.test(u); };
-const MODUL_VARS={ekstreMail:()=>true,tahakkukMail:()=>skyFirma(),mukellefBilgi:()=>skyFirma(),kkLuca:()=>skyFirma()};
+const ahmetAydinFirma = () => /AHMET AYDIN/.test(bkFold(S.ayar?.firma?.unvan||""));
+const MODUL_VARS={faturaDetay:()=>ahmetAydinFirma(),ekstreMail:()=>true,tahakkukMail:()=>skyFirma(),mukellefBilgi:()=>skyFirma(),kkLuca:()=>skyFirma()};
 const modulAcik = ad => { const v=S.ayar?.moduller?.[ad]; return v===undefined?!!MODUL_VARS[ad]?.():!!v; };
 const TK_TIP={gelir:{fat:"satis",dek:"alacak_dekont",ad:"Gelir",cari:"Müşteri",tipler:["musteri","ikisi"],ctip:"musteri"},gider:{fat:"alis",dek:"borc_dekont",ad:"Gider",cari:"Tedarikçi",tipler:["tedarikci","ikisi"],ctip:"tedarikci"}};
 const tkTipOf = h => (h.tur==="alis"||h.tur==="borc_dekont")?"gider":"gelir";
@@ -4433,6 +4447,8 @@ function modulPanel(){
     <span><b>Tahakkuk gönderimi (Drive › e-posta)</b><br><span class="small muted">Mükelleflerin Google Drive klasöründeki beyanname tahakkuklarını ve SGK hizmet listelerini seçilen dönem için bulur, müşteriye e-postayla gönderir. Mali müşavirlik bürosu için.</span></span></label>
     <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" data-modul="mukellefBilgi" ${modulAcik("mukellefBilgi")?"checked":""} style="margin-top:3px">
     <span><b>Mükellef bilgileri (Raporlar)</b><br><span class="small muted">Müşterilerin vergi, iletişim, mali mühür, e-imza, genel kurul, ortaklar, SGK ve sözleşme bilgilerini tek tabloda tutar; bitiş tarihlerini iş planına hatırlatma olarak aktarır.</span></span></label>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" data-modul="faturaDetay" ${modulAcik("faturaDetay")?"checked":""} style="margin-top:3px">
+    <span><b>Fatura ek bilgileri</b><br><span class="small muted">Satış ve alış faturası girişine Açıklama 2, Açıklama 3, Plaka ve Tonaj alanlarını ekler. Bilgiler ekstrede, işlem listesinde ve Excel'de görünür.</span></span></label>
     <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" data-modul="kkLuca" ${modulAcik("kkLuca")?"checked":""} style="margin-top:3px">
     <span><b>Kredi kartı ekstresi › LUCA fişi</b><br><span class="small muted">Mükelleflerin banka kredi kartı ekstresi PDF'ini okur; her harcamayı cari hesaba borç, kredi kartı hesabına alacak yazan LUCA fiş aktarım Excel'ini hazırlar. Hesap kodları ve LUCA cari listesi mükellef bazında saklanır. Mali müşavirlik bürosu için.</span></span></label>
   </div></section>`;
@@ -4937,7 +4953,7 @@ Object.assign(ACT,{
 });
 
 /* ---------- sürüm ve otomatik güncelleme ---------- */
-const SURUM="1.18.0";
+const SURUM="1.19.0";
 document.querySelectorAll(".surumNo").forEach(e=>e.textContent=SURUM);
 try{ const eski=localStorage.getItem("skypro_surum"); if(eski&&eski!==SURUM) setTimeout(()=>toast("SKYPRO "+SURUM+" sürümüne güncellendi"),800); localStorage.setItem("skypro_surum",SURUM); }catch{}
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
