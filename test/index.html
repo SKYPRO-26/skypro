@@ -311,6 +311,7 @@ tr.secili td{background:var(--accent-soft)!important}
       <li id="navTk" hidden><a href="#tahakkuk">Aylık tahakkuk</a></li>
       <li id="navTm" hidden><a href="#tahakkuk-gonder">Tahakkuk gönderimi</a></li>
       <li id="navKk" hidden><a href="#kk-luca">Kredi kartı › LUCA</a></li>
+      <li id="navNk" hidden><a href="#nakit">Kredi kartı ve nakit</a></li>
       <li><a href="#islemler">Tahsilat ve ödeme</a></li>
       <li><a href="#cek-senet">Çek ve senet <span class="cnt" id="cekCnt" hidden></span></a></li>
       <li><a href="#kasa-banka">Kasa ve banka</a></li>
@@ -976,18 +977,18 @@ function dbErr(){}
 
 
 /* ---------- yönlendirme ---------- */
-const TITLES={ozet:"Özet",isler:"Yapılacak işler",tahakkuk:"Aylık tahakkuk",["tahakkuk-gonder"]:"Tahakkuk gönderimi",["kk-luca"]:"Kredi kartı › LUCA",["hizli-giris"]:"Hızlı kayıt",cariler:"Cari hesaplar",islemler:"Tahsilat ve ödeme",["cek-senet"]:"Çek ve senet",["kasa-banka"]:"Kasa ve banka",vade:"Vade takvimi",["gelir-gider"]:"Gelir ve gider",raporlar:"Raporlar",ayarlar:"Ayarlar"};
+const TITLES={ozet:"Özet",isler:"Yapılacak işler",tahakkuk:"Aylık tahakkuk",["tahakkuk-gonder"]:"Tahakkuk gönderimi",["kk-luca"]:"Kredi kartı › LUCA",nakit:"Kredi kartı ve nakit",["hizli-giris"]:"Hızlı kayıt",cariler:"Cari hesaplar",islemler:"Tahsilat ve ödeme",["cek-senet"]:"Çek ve senet",["kasa-banka"]:"Kasa ve banka",vade:"Vade takvimi",["gelir-gider"]:"Gelir ve gider",raporlar:"Raporlar",ayarlar:"Ayarlar"};
 function route(){ return (location.hash||"#ozet").slice(1) || "ozet"; }
 window.addEventListener("hashchange",()=>{ render(); window.scrollTo(0,0); });
 
 function render(){
   if(!S.D) return;
-  $("#navTk").hidden=!modulAcik("tahakkuk"); $("#navTm").hidden=!modulAcik("tahakkukMail"); $("#navKk").hidden=!modulAcik("kkLuca");
+  $("#navTk").hidden=!modulAcik("tahakkuk"); $("#navTm").hidden=!modulAcik("tahakkukMail"); $("#navKk").hidden=!modulAcik("kkLuca"); $("#navNk").hidden=!modulAcik("nakitTakip");
   const r=route();
   let base=r; if(r.startsWith("cari-")) base="cariler"; if(r.startsWith("hesap-")) base="kasa-banka";
   if(!TITLES[base]) base="ozet";
   document.querySelectorAll("#navList a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+base?"page":"false"));
-  const V={ozet:vOzet,isler:vIsler,tahakkuk:vTahakkuk,"hizli-giris":vHizli,cariler:vCariler,islemler:vIslemler,"cek-senet":vCek,"kasa-banka":vKasa,vade:vVade,"tahakkuk-gonder":vTahakkukGonder,"kk-luca":vKkLuca,"gelir-gider":vGelirGider,raporlar:vRapor,ayarlar:vAyar};
+  const V={ozet:vOzet,isler:vIsler,tahakkuk:vTahakkuk,"hizli-giris":vHizli,cariler:vCariler,islemler:vIslemler,"cek-senet":vCek,"kasa-banka":vKasa,vade:vVade,"tahakkuk-gonder":vTahakkukGonder,"kk-luca":vKkLuca,nakit:vNakit,"gelir-gider":vGelirGider,raporlar:vRapor,ayarlar:vAyar};
   let out;
   if(r.startsWith("cari-")) out=vCariDetay(r.slice(5));
   else if(r.startsWith("hesap-")) out=vHesapDetay(r.slice(6));
@@ -4087,7 +4088,7 @@ const sonrakiAySonu = d => iso(new Date(+d.slice(0,4),+d.slice(5,7)+1,0));
 // SKY Mali Müşavirlik'te e-posta modülü ayarlanmamışsa açık gelir; diğer firmalarda kapalı
 const skyFirma = () => { const u=(S.ayar?.firma?.unvan||"").toLocaleUpperCase("tr"); return /\bSKY\b/.test(u)&&/MÜŞAV|MUSAV/.test(u); };
 const ahmetAydinFirma = () => /AHMET AYDIN/.test(bkFold(S.ayar?.firma?.unvan||""));
-const MODUL_VARS={faturaDetay:()=>ahmetAydinFirma(),ekstreMail:()=>true,tahakkukMail:()=>skyFirma(),mukellefBilgi:()=>skyFirma(),kkLuca:()=>skyFirma()};
+const MODUL_VARS={faturaDetay:()=>ahmetAydinFirma(),ekstreMail:()=>true,tahakkukMail:()=>skyFirma(),mukellefBilgi:()=>skyFirma(),kkLuca:()=>skyFirma(),nakitTakip:()=>skyFirma()};
 const modulAcik = ad => { const v=S.ayar?.moduller?.[ad]; return v===undefined?!!MODUL_VARS[ad]?.():!!v; };
 const TK_TIP={gelir:{fat:"satis",dek:"alacak_dekont",ad:"Gelir",cari:"Müşteri",tipler:["musteri","ikisi"],ctip:"musteri"},gider:{fat:"alis",dek:"borc_dekont",ad:"Gider",cari:"Tedarikçi",tipler:["tedarikci","ikisi"],ctip:"tedarikci"}};
 const tkTipOf = h => (h.tur==="alis"||h.tur==="borc_dekont")?"gider":"gelir";
@@ -4450,11 +4451,168 @@ function modulPanel(){
     <span><b>Mükellef bilgileri (Raporlar)</b><br><span class="small muted">Müşterilerin vergi, iletişim, mali mühür, e-imza, genel kurul, ortaklar, SGK ve sözleşme bilgilerini tek tabloda tutar; bitiş tarihlerini iş planına hatırlatma olarak aktarır.</span></span></label>
     <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" data-modul="faturaDetay" ${modulAcik("faturaDetay")?"checked":""} style="margin-top:3px">
     <span><b>Fatura ek bilgileri</b><br><span class="small muted">Satış ve alış faturası girişine Açıklama 2, Açıklama 3, Plaka ve Tonaj alanlarını ekler. Bilgiler ekstrede, işlem listesinde ve Excel'de görünür.</span></span></label>
+    ${skyFirma()?`<label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" data-modul="nakitTakip" ${modulAcik("nakitTakip")?"checked":""} style="margin-top:3px">
+    <span><b>Kredi kartı ve nakit takibi</b><br><span class="small muted">Kredi kartı ekstrelerini (PDF) okur; son ödeme, asgari, borç ve ödenenleri izler. Hazır değerler ve borç dekontlarından kalan cari alacaklarla birlikte fazla/açık raporu verir.</span></span></label>`:""}
     <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" data-modul="kkLuca" ${modulAcik("kkLuca")?"checked":""} style="margin-top:3px">
     <span><b>Kredi kartı ekstresi › LUCA fişi</b><br><span class="small muted">Mükelleflerin banka kredi kartı ekstresi PDF'ini okur; her harcamayı cari hesaba borç, kredi kartı hesabına alacak yazan LUCA fiş aktarım Excel'ini hazırlar. Hesap kodları ve LUCA cari listesi mükellef bazında saklanır. Mali müşavirlik bürosu için.</span></span></label>
   </div></section>`;
 }
 
+
+/* ---------- KREDİ KARTI VE NAKİT TAKİBİ (Ek modül: nakitTakip; yalnız SKY Mali Müşavirlik) ----------
+   Ödenecekler (kredi kartı ekstreleri + elle girilen kira/SGK vb.), hazır değerler (SKYPRO kasa/banka + elle)
+   ve borç dekontuyla açılıp tahsil edilmemiş cari alacakları yan yana koyar; fazla/açık hesaplar.
+   Veri: S.data.nakit = {odemeler:{}, elle:{}, hesapHaric:{}, cariHaric:{}} */
+const NK={mesaj:[],donem:"acik"};
+const nkS = v => nf.format(+v||0);
+function nkVeri(){ const n=S.data.nakit||(S.data.nakit={}); for(const k of ["odemeler","elle","hesapHaric","cariHaric"]) if(!n[k]) n[k]={}; return n; }
+const NK_BANKA=[[/T[ÜU]RK[İI]YE F[İI]NANS/,"Türkiye Finans"],[/ENPARA/,"Enpara"],[/AKBANK|AXESS|WINGS/,"Akbank"],[/DEN[İI]ZBANK|BONUS FLEX/,"DenizBank"],[/QNB|F[İI]NANSBANK|CARDF[İI]NANS/,"QNB Finansbank"],
+  [/GARANT[İI]|BONUS/,"Garanti BBVA"],[/Z[İI]RAAT|BANKKART/,"Ziraat Bankası"],[/VAKIF|WORLD ?CARD/,"VakıfBank"],[/[İI][ŞS] BANKASI|[İI][ŞS]BANK|MAXIMUM/,"İş Bankası"],
+  [/YAPI KRED[İI]/,"Yapı Kredi"],[/HALKBANK|PARAF/,"Halkbank"],[/KUVEYT/,"Kuveyt Türk"],[/\bING BANK\b/,"ING"],[/\bTEB\b/,"TEB"],[/ALBARAKA/,"Albaraka"],[/[ŞS]EKERBANK/,"Şekerbank"],[/VAKIF KATILIM/,"Vakıf Katılım"],[/Z[İI]RAAT KATILIM/,"Ziraat Katılım"]];
+const NK_AY={OCAK:1,"ŞUBAT":2,SUBAT:2,MART:3,NISAN:4,"NİSAN":4,MAYIS:5,HAZIRAN:6,TEMMUZ:7,"AĞUSTOS":8,AGUSTOS:8,"EYLÜL":9,EYLUL:9,EKIM:10,"EKİM":10,"KASIM":11,"ARALIK":12};
+const NK_TARIH=/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})|(\d{1,2})\s+(OCAK|[ŞS]UBAT|MART|N[İI]SAN|MAYIS|HAZ[İI]RAN|TEMMUZ|A[ĞG]USTOS|EYL[ÜU]L|EK[İI]M|KASIM|ARALIK)\s+(\d{4})/i;
+function nkTarih(s){ const m=String(s).toLocaleUpperCase("tr").match(NK_TARIH); if(!m) return "";
+  const g=+(m[1]||m[4]), a=m[2]?+m[2]:NK_AY[m[5].replace("I","I")]||NK_AY[bkFold(m[5])]||0, y=+(m[3]||m[6]);
+  return g>=1&&g<=31&&a>=1&&a<=12?`${y}-${String(a).padStart(2,"0")}-${String(g).padStart(2,"0")}`:""; }
+function nkTutar(s){ const t=String(s).replace(new RegExp(NK_TARIH.source,"gi")," ").match(/\d{1,3}(?:[.,]\d{3})*[.,]\d{2}(?!\d)|\d+[.,]\d{2}(?!\d)/); if(!t) return null;
+  const x=t[0]; return +(x.slice(0,-3).replace(/[.,]/g,"")+"."+x.slice(-2)); }
+const NK_ETIKET={
+  sonOdeme:[/SON [ÖO]DEME TAR[İI]H[İI]|SON [ÖO]DEME G[ÜU]N[ÜU]|SON [ÖO]DEME/],
+  asgari:[/ASGAR[İI] [ÖO]DEME TUTARI|ASGAR[İI] [ÖO]DEME|ASGAR[İI] TUTAR|M[İI]N[İI]MUM [ÖO]DEME/],
+  borc:[/(?<![ÖO]NCEK[İI] )(?<!GE[ÇC]M[İI][ŞS] )(?:G[ÜU]NCEL |BU )?D[ÖO]NEM BORCU(?:NUZ)?/,/HESAP [ÖO]ZET[İI] BORCU|HESAP [ÖO]ZET[İI] TUTARI|EKSTRE BORCU/,/TOPLAM BOR[ÇC] TUTARI|TOPLAM BORCUNUZ|[ÖO]DENECEK TOPLAM TUTAR|[ÖO]DENECEK TUTAR/,/TOPLAM BOR[ÇC](?! ?L[İI]M[İI]T)/],
+  kesim:[/HESAP KES[İI]M TAR[İI]H[İI]|EKSTRE KES[İI]M TAR[İI]H[İI]|KES[İI]M TAR[İI]H[İI]|EKSTRE TAR[İI]H[İI]|HESAP [ÖO]ZET[İI] TAR[İI]H[İI]/]};
+// satırlar: [{y,page,items:[{str,x}]}] — etiketin aynı satırda sağındaki ya da alt satırlarda aynı sütundaki değer okunur
+function nkAlan(rows,rxs,tip){ const oku=s=>tip==="tarih"?nkTarih(s):nkTutar(s), bos=v=>tip==="tarih"?!v:v==null;
+  for(const rx of rxs) for(let i=0;i<rows.length;i++){ const R=rows[i]; let pos=0, lx=null, son=-1;
+    const T=R.items.map(it=>it.str).join(" "), U=T.toLocaleUpperCase("tr"), m=U.match(rx); if(!m||/(?:[ÖO]NCEK[İI]|GE[ÇC]M[İI][ŞS]|GEC[İI]KM[İI][ŞS])\s*$/.test(U.slice(0,m.index))) continue;
+    for(const it of R.items){ if(lx===null&&pos+it.str.length>m.index){ lx=it.x; } pos+=it.str.length+1; if(pos<=m.index+m[0].length+1) son=R.items.indexOf(it); }
+    const sag=R.items.slice(son+1).map(x=>x.str).join(" "), sonrasi=T.slice(m.index+m[0].length);
+    let v=oku(sonrasi.split(/\s{3,}|(?=[A-ZÇĞİÖŞÜ][a-zçğıöşü]+ [A-ZÇĞİÖŞÜa-zçğıöşü]+\s*:)/)[0]); if(bos(v)) v=oku(sag.split(/[A-Za-zÇĞİÖŞÜçğıöşü]{4,}/)[0]); if(!bos(v)) return v;
+    for(let j=i+1;j<Math.min(rows.length,i+4);j++){ const c=rows[j].items.filter(x=>!bos(oku(x.str))).sort((a,b)=>Math.abs(a.x-lx)-Math.abs(b.x-lx))[0];
+      if(c&&Math.abs(c.x-lx)<160) return oku(c.str); } }
+  return tip==="tarih"?"":null; }
+async function nkPdfSatir(file){
+  if(!KK.pdf){ KK.pdf=await import(new URL("vendor/pdf.min.mjs",location.href).href); KK.pdf.GlobalWorkerOptions.workerSrc=new URL("vendor/pdf.worker.min.mjs",location.href).href; }
+  const doc=await KK.pdf.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise, rows=[];
+  for(let p=1;p<=Math.min(doc.numPages,4);p++){ const tc=await (await doc.getPage(p)).getTextContent();
+    for(const i of tc.items){ if(!i.str.trim()) continue; const x=i.transform[4], y=i.transform[5]; let r=rows.find(r=>r.page===p&&Math.abs(r.y-y)<2.5); if(!r) rows.push(r={page:p,y,items:[]}); r.items.push({str:i.str.trim(),x}); } }
+  rows.sort((a,b)=>a.page-b.page||b.y-a.y); rows.forEach(r=>r.items.sort((a,b)=>a.x-b.x)); return rows; }
+function nkCoz(rows,ad){ const U=rows.map(r=>r.items.map(i=>i.str).join(" ")).join("\n").toLocaleUpperCase("tr");
+  let banka="", en=0; for(const [rx,n] of NK_BANKA){ const k=(U.match(new RegExp(rx.source,"g"))||[]).length; if(k>en){ en=k; banka=n; } }
+  if(!banka){ for(const [rx,n] of NK_BANKA) if(rx.test(bkFold(ad))){ banka=n; break; } }
+  const kart=(U.match(/\b\d{4}[\s*X•]{3,}\d{4}\b/)||[""])[0].replace(/[\s*X•]+/g,"****");
+  return {banka,kart,sonOdeme:nkAlan(rows,NK_ETIKET.sonOdeme,"tarih"),asgari:nkAlan(rows,NK_ETIKET.asgari),borc:nkAlan(rows,NK_ETIKET.borc),kesim:nkAlan(rows,NK_ETIKET.kesim,"tarih")}; }
+const nkKalan = o => r2(Math.max(0,(+o.borc||0)-(+o.odenen||0)));
+const nkAsgKalan = o => r2(Math.max(0,Math.min(+o.asgari||0,+o.borc||0)-(+o.odenen||0)));
+function nkOdemeler(){ const L=Object.values(nkVeri().odemeler).sort((a,b)=>(a.sonOdeme||"9")>(b.sonOdeme||"9")?1:-1); const bu=TODAY.slice(0,7);
+  if(NK.donem==="tum") return L; if(NK.donem==="acik") return L.filter(o=>nkKalan(o)>0.004||(o.sonOdeme||"").slice(0,7)===bu);
+  return L.filter(o=>(o.sonOdeme||"").slice(0,7)===NK.donem); }
+function nkHazir(){ const n=nkVeri(), H=sortedHesaplar().map(h=>({h,tl:r2(hesapBak(h.id)*kur(h.doviz)),dahil:!n.hesapHaric[h.id]})), E=Object.values(n.elle);
+  return {H,E,top:r2(H.filter(x=>x.dahil).reduce((s,x)=>s+x.tl,0)+E.reduce((s,x)=>s+(+x.tutar||0),0))}; }
+function nkAlacak(){ const n=nkVeri(), L=[];
+  for(const c of S.cariler.values()){ const d=S.D.cari.get(c.id); if(!d) continue; const k=kur(c.doviz);
+    const dek=S.hareketler.filter(h=>h.cariId===c.id&&h.tur==="borc_dekont"); if(!dek.length) continue;
+    const top=r2(dek.reduce((s,h)=>s+(+h.tutar||0),0)*k), ac=d.acik.filter(x=>x.yon==="b"&&x.h.tur==="borc_dekont"), kal=r2(Math.min(ac.reduce((s,x)=>s+x.acik,0),Math.max(0,d.bak))*k);
+    const eski=ac.map(x=>x.h.tarih).sort()[0]||"";
+    L.push({c,top,tahsil:r2(top-kal),kal,eski,dahil:!n.cariHaric[c.id]}); }
+  L.sort((a,b)=>b.kal-a.kal||(a.c.unvan||"").localeCompare(b.c.unvan||"","tr")); return {L,top:r2(L.filter(x=>x.dahil).reduce((s,x)=>s+x.kal,0))}; }
+function nkOzet(){ const O=Object.values(nkVeri().odemeler), od=r2(O.reduce((s,o)=>s+nkKalan(o),0)), asg=r2(O.reduce((s,o)=>s+nkAsgKalan(o),0)), H=nkHazir(), A=nkAlacak();
+  return {od,asg,hazir:H.top,alacak:A.top,net:r2(H.top+A.top-od),netNakit:r2(H.top-od),netAsg:r2(H.top-asg)}; }
+const nkSonuc = v => v>=0?`<b style="color:var(--alacak)">Fazla ${money(v)}</b>`:`<b style="color:var(--borc)">Açık ${money(-v)}</b>`;
+function nkGun(t){ if(!t) return ""; const g=Math.round((new Date(t)-new Date(TODAY))/864e5);
+  return g<0?`<span class="pill" style="color:var(--borc)">${-g} gün geçti</span>`:g===0?`<span class="pill" style="color:var(--borc)">bugün</span>`:g<=7?`<span class="pill" style="color:#a15c00">${g} gün kaldı</span>`:`<span class="pill">${g} gün</span>`; }
+function vNakit(){
+  if(!modulAcik("nakitTakip")) return {title:"Kredi kartı ve nakit",btns:" ",html:`<div class="notice">Bu modül bu firmada kapalı.</div>`};
+  const n=nkVeri(), O=nkOdemeler(), H=nkHazir(), A=nkAlacak(), Z=nkOzet(), ro=S.canWrite?"":"disabled";
+  const aylar=[...new Set(Object.values(n.odemeler).map(o=>(o.sonOdeme||"").slice(0,7)).filter(Boolean))].sort().reverse();
+  const kpi=(t,v,alt,renk)=>`<div class="kpi"><span class="l">${t}</span><span class="v" ${renk?`style="color:${renk}"`:""}>${v}</span><span class="n">${alt}</span></div>`;
+  const ust=`<div class="kpis">${kpi("Ödenecek (kalan)",money(Z.od),`${Object.values(n.odemeler).filter(o=>nkKalan(o)>0.004).length} kalem · asgari kalan ${money(Z.asg)}`,"var(--borc)")}
+    ${kpi("Hazır değerler",money(Z.hazir),"kasa, banka ve elle girilenler")}${kpi("Tahsil edilecek alacak",money(Z.alacak),"borç dekontlarından kalan")}
+    ${kpi(Z.net>=0?"Fazla":"Açık",money(Math.abs(Z.net)),"hazır değer + alacak − ödenecek",Z.net>=0?"var(--alacak)":"var(--borc)")}</div>`;
+  const msg=NK.mesaj.map(([k,t])=>`<div class="small" style="color:${k==="bad"?"var(--borc)":k==="warn"?"#a15c00":"var(--alacak)"}">${esc(t)}</div>`).join("");
+  const odRows=O.map(o=>{ const k=nkKalan(o); return `<tr><td><b>${esc(o.ad)}</b>${o.kart?`<div class="small muted">${esc(o.kart)}</div>`:""}${o.tur==="diger"?`<div class="small muted">diğer ödeme</div>`:""}</td>
+    <td>${o.sonOdeme?trDate(o.sonOdeme):"—"} ${k>0.004?nkGun(o.sonOdeme):""}</td><td class="r amt">${o.asgari?m(o.asgari):"—"}</td><td class="r amt">${m(+o.borc||0)}</td>
+    <td class="r"><input type="text" inputmode="decimal" data-nkodenen="${o.id}" value="${o.odenen?nkS(o.odenen):""}" placeholder="0,00" style="width:120px;text-align:right" ${ro}></td>
+    <td class="r amt" style="color:${k>0.004?"var(--borc)":"var(--alacak)"}">${k>0.004?m(k):"Ödendi"}</td>
+    <td class="r" style="white-space:nowrap">${k>0.004?`<button class="btn sm" data-nktam="${o.id}" ${ro} title="Kalan tutarın tamamını ödendi say">Tamamı ödendi</button> `:""}<button class="btn sm" data-nkduz="${o.id}" ${ro}>Düzenle</button> <button class="btn sm" data-nksil="${o.id}" ${ro} aria-label="Sil">Sil</button></td></tr>`; }).join("");
+  const T=k=>r2(O.reduce((s,o)=>s+(k==="kal"?nkKalan(o):+o[k]||0),0));
+  const odeme=`<section class="panel"><header><h2>Ödenecekler</h2><div class="btns"><label class="small">Dönem <select id="nkDonem"><option value="acik" ${NK.donem==="acik"?"selected":""}>Ödenmemişler + bu ay</option>${aylar.map(a=>`<option value="${a}" ${NK.donem===a?"selected":""}>${ayTam(a)} son ödemeli</option>`).join("")}<option value="tum" ${NK.donem==="tum"?"selected":""}>Tümü</option></select></label>
+      <button class="btn pri sm" id="nkYukle" ${ro}>Ekstre yükle (PDF)</button><button class="btn sm" data-nkduz="" ${ro}>+ Elle ekle</button><input type="file" id="nkFile" accept="application/pdf,.pdf" multiple hidden></div></header>
+    ${msg?`<div class="pad" style="padding-bottom:0">${msg}</div>`:""}
+    <div class="tw"><table><thead><tr><th>Kart / ödeme</th><th>Son ödeme</th><th class="r amt">Asgari</th><th class="r amt">Ekstre borcu</th><th class="r">Ödenen</th><th class="r amt">Kalan</th><th></th></tr></thead>
+    <tbody>${odRows||`<tr><td colspan="7" class="empty">Kayıt yok. Kredi kartı ekstrelerinizin PDF'ini <b>Ekstre yükle</b> ile verin; kira, SGK gibi ödemeleri <b>+ Elle ekle</b> ile girin.</td></tr>`}</tbody>
+    ${O.length?`<tfoot><tr><th colspan="2">Toplam</th><th class="r amt">${m(T("asgari"))}</th><th class="r amt">${m(T("borc"))}</th><th class="r amt">${m(T("odenen"))}</th><th class="r amt">${m(T("kal"))}</th><th></th></tr></tfoot>`:""}</table></div></section>`;
+  const hazir=`<section class="panel"><header><h2>Hazır değerler</h2><span class="small muted">İşareti kaldırdığınız hesap hesaba katılmaz</span></header><div class="tw"><table><tbody>
+    ${H.H.map(x=>`<tr><td><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-nkhes="${x.h.id}" ${x.dahil?"checked":""} ${ro}> ${esc(x.h.ad)} <span class="small muted">${HTIP[x.h.tip]}${x.h.doviz!=="TRY"?" · "+x.h.doviz:""}</span></label></td><td class="r amt" style="${x.dahil?"":"opacity:.45"}">${m(x.tl)}</td><td></td></tr>`).join("")}
+    ${Object.values(n.elle).map(e=>`<tr><td><input type="text" data-nkead="${e.id}" value="${esc(e.ad||"")}" placeholder="Açıklama (örn. Enpara vadeli)" ${ro}></td><td class="r"><input type="text" inputmode="decimal" data-nketut="${e.id}" value="${e.tutar?nkS(e.tutar):""}" style="width:130px;text-align:right" ${ro}></td><td class="r"><button class="btn sm" data-nkesil="${e.id}" ${ro}>Sil</button></td></tr>`).join("")}
+    <tr><td colspan="3"><button class="btn sm" id="nkElle" ${ro}>+ Elle tutar ekle (vadeli hesap, nakit vb.)</button></td></tr></tbody>
+    <tfoot><tr><th>Toplam</th><th class="r amt">${m(H.top)}</th><th></th></tr></tfoot></table></div></section>`;
+  const alacak=`<section class="panel"><header><h2>Tahsil edilecek alacaklar (borç dekontları)</h2><span class="small muted">Carilere borç dekontu olarak girip henüz tahsil etmediğiniz tutarlar</span></header><div class="tw"><table>
+    <thead><tr><th></th><th>Cari</th><th>En eski açık dekont</th><th class="r amt">Dekont toplamı</th><th class="r amt">Tahsil edilen</th><th class="r amt">Kalan</th></tr></thead><tbody>
+    ${A.L.map(x=>`<tr style="${x.dahil?"":"opacity:.5"}"><td><input type="checkbox" data-nkcari="${x.c.id}" ${x.dahil?"checked":""} ${ro} aria-label="Hesaba kat"></td><td><a href="#cari-${x.c.id}">${esc(x.c.unvan)}</a></td><td>${x.eski?trDate(x.eski):"—"}</td><td class="r amt">${m(x.top)}</td><td class="r amt">${m(x.tahsil)}</td><td class="r amt" style="color:${x.kal>0.004?"var(--borc)":"var(--alacak)"}">${x.kal>0.004?m(x.kal):"Tahsil edildi"}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">Borç dekontu girilmiş cari yok.</td></tr>`}</tbody>
+    <tfoot><tr><th></th><th colspan="4">Toplam (işaretli cariler)</th><th class="r amt">${m(A.top)}</th></tr></tfoot></table></div>
+    <div class="pad small muted" style="padding-top:8px">Tahsilatlar carinin en eski açık kalemlerinden düşülür (FIFO). Fatura borcu olan carilerde dekontun kalanı buna göre hesaplanır.</div></section>`;
+  const sonuc=`<section class="panel"><header><h2>Sonuç</h2></header><div class="tw"><table><tbody>
+    <tr><td>Hazır değerler</td><td class="r amt">${m(Z.hazir)}</td></tr><tr><td>+ Tahsil edilecek alacaklar</td><td class="r amt">${m(Z.alacak)}</td></tr>
+    <tr><td>− Ödenecekler (kalan)</td><td class="r amt" style="color:var(--borc)">${m(Z.od)}</td></tr>
+    <tr style="font-size:1.1em"><th>Sonuç</th><th class="r">${nkSonuc(Z.net)}</th></tr>
+    <tr><td class="muted">Yalnız hazır değerlerle (alacaklar tahsil edilmezse)</td><td class="r">${nkSonuc(Z.netNakit)}</td></tr>
+    <tr><td class="muted">Yalnız asgari ödemeler yapılırsa (hazır değer − asgari kalan ${money(Z.asg)})</td><td class="r">${nkSonuc(Z.netAsg)}</td></tr></tbody></table></div></section>`;
+  return {title:`Kredi kartı ve nakit<span class="sub">ödenecekler, hazır değerler ve alacaklar</span>`,btns:`<button class="btn" id="nkExcel">Excel'e aktar</button>`,
+    html:ust+odeme+hazir+alacak+sonuc,after:nkAfter}; }
+function nkForm(id,on){ const n=nkVeri(), o=id?n.odemeler[id]:(on||{tur:"kk"}), yeni=!id;
+  modal(yeni?(on?"Ekstreden okunan bilgiler":"Ödenecek ekle"):"Ödenecek düzenle",`<form id="nkF" class="form" style="padding:16px 18px">
+    <div class="f"><label for="nk_tur">Tür</label><select id="nk_tur"><option value="kk" ${o.tur!=="diger"?"selected":""}>Kredi kartı</option><option value="diger" ${o.tur==="diger"?"selected":""}>Diğer ödeme (kira, SGK, kişi…)</option></select></div>
+    <div class="f"><label for="nk_ad">Banka / ödeme adı</label><input type="text" id="nk_ad" value="${esc(o.ad||o.banka||"")}" required list="nkAdL"><datalist id="nkAdL">${[...new Set(Object.values(n.odemeler).map(x=>x.ad).concat(NK_BANKA.map(x=>x[1])))].map(a=>`<option value="${esc(a)}">`).join("")}</datalist></div>
+    <div class="f"><label for="nk_kart">Kart (son 4 hane, isteğe bağlı)</label><input type="text" id="nk_kart" value="${esc(o.kart||"")}"></div>
+    <div class="f"><label for="nk_son">Son ödeme tarihi</label><input type="date" id="nk_son" value="${esc(o.sonOdeme||"")}"></div>
+    <div class="f"><label for="nk_borc">Ekstre borcu / tutar</label><input type="text" inputmode="decimal" id="nk_borc" value="${o.borc!=null?nkS(o.borc):""}" required></div>
+    <div class="f"><label for="nk_asg">Asgari ödeme</label><input type="text" inputmode="decimal" id="nk_asg" value="${o.asgari!=null?nkS(o.asgari):""}"></div>
+    <div class="f"><label for="nk_od">Ödenen</label><input type="text" inputmode="decimal" id="nk_od" value="${o.odenen?nkS(o.odenen):""}"></div>
+    <div class="f"><label for="nk_not">Not</label><input type="text" id="nk_not" value="${esc(o.not||"")}"></div>
+    ${on?.dosya?`<div class="f w small muted">Dosya: ${esc(on.dosya)}${on.kesim?` · hesap kesim ${trDate(on.kesim)}`:""}. Okunamayan alanları elle tamamlayın.</div>`:""}
+    <div class="f w" id="nk_err" style="color:var(--borc)"></div></form>`,
+    `<button class="btn" data-act="close">Vazgeç</button><button class="btn pri" type="submit" form="nkF">Kaydet</button>`);
+  $("#nkF").addEventListener("submit",e=>{ e.preventDefault(); const sayi=s=>{ s=String(s||"").trim(); return s?num(s):0; };
+    const r={...(id?o:{}),id:id||uid("nk"),tur:$("#nk_tur").value,ad:$("#nk_ad").value.trim(),kart:$("#nk_kart").value.trim(),sonOdeme:$("#nk_son").value,borc:r2(sayi($("#nk_borc").value)),asgari:r2(sayi($("#nk_asg").value)),odenen:r2(sayi($("#nk_od").value)),not:$("#nk_not").value.trim(),at:new Date().toISOString(),by:S.u};
+    if(on?.dosya){ r.dosya=on.dosya; r.kesim=on.kesim||""; }
+    if(!r.ad) return $("#nk_err").textContent="Banka / ödeme adını yazın."; if(!(r.borc>0)) return $("#nk_err").textContent="Tutarı girin.";
+    if(yeni){ const es=Object.values(n.odemeler).find(x=>x.ad===r.ad&&x.sonOdeme&&x.sonOdeme===r.sonOdeme&&(x.kart||"")===(r.kart||"")); if(es){ r.id=es.id; r.odenen=r.odenen||es.odenen||0; } }
+    n.odemeler[r.id]=r; closeModal(); changed(); NK.kuyruk?.length?nkSiradaki():null; }); }
+function nkSiradaki(){ const x=NK.kuyruk.shift(); if(x) nkForm(null,x); }
+async function nkYukle(files){ NK.mesaj=[]; const q=[];
+  for(const f of files){ if(!/\.pdf$/i.test(f.name)){ NK.mesaj.push(["bad",f.name+": PDF değil, atlandı."]); continue; }
+    try{ const r=nkCoz(await nkPdfSatir(f),f.name); q.push({tur:"kk",ad:r.banka,banka:r.banka,kart:r.kart,sonOdeme:r.sonOdeme,borc:r.borc,asgari:r.asgari,kesim:r.kesim,dosya:f.name});
+      const eks=[!r.banka&&"banka",!r.sonOdeme&&"son ödeme tarihi",r.borc==null&&"ekstre borcu",r.asgari==null&&"asgari"].filter(Boolean);
+      NK.mesaj.push([eks.length?"warn":"ok",`${f.name}: ${r.banka||"banka ?"}${r.borc!=null?" · borç "+money(r.borc):""}${r.sonOdeme?" · son ödeme "+trDate(r.sonOdeme):""}${eks.length?" — okunamadı: "+eks.join(", ")+" (elle tamamlayın)":""}`]); }
+    catch(e){ NK.mesaj.push(["bad",`${f.name}: PDF okunamadı (${e.message||e}).`]); } }
+  render(); NK.kuyruk=q; nkSiradaki(); }
+function nkSheet(){ const Z=nkOzet(), O=Object.values(nkVeri().odemeler).sort((a,b)=>(a.sonOdeme||"")>(b.sonOdeme||"")?1:-1), H=nkHazir(), A=nkAlacak();
+  const r=[["ÖDENECEKLER"],["Kart / ödeme","Kart","Son ödeme tarihi","Asgari ödeme tutarı","Ekstre borç tutarı","Ödenen","Kalan"]];
+  for(const o of O) r.push([o.ad,o.kart||"",o.sonOdeme?trDate(o.sonOdeme):"",+o.asgari||0,+o.borc||0,+o.odenen||0,nkKalan(o)]);
+  r.push(["Toplam","","",r2(O.reduce((s,o)=>s+(+o.asgari||0),0)),r2(O.reduce((s,o)=>s+(+o.borc||0),0)),r2(O.reduce((s,o)=>s+(+o.odenen||0),0)),Z.od],[]);
+  r.push(["HAZIR DEĞERLER"],["Hesap","","","","Tutar (TL)"]); for(const x of H.H.filter(x=>x.dahil)) r.push([x.h.ad,"","","",x.tl]); for(const e of Object.values(nkVeri().elle)) r.push([e.ad||"Elle","","","",+e.tutar||0]); r.push(["Toplam","","","",Z.hazir],[]);
+  r.push(["TAHSİL EDİLECEK ALACAKLAR (borç dekontları)"],["Cari","","En eski açık dekont","Dekont toplamı","Tahsil edilen","","Kalan"]); for(const x of A.L.filter(x=>x.dahil)) r.push([x.c.unvan,"",x.eski?trDate(x.eski):"",x.top,x.tahsil,"",x.kal]); r.push(["Toplam","","","","","",Z.alacak],[]);
+  r.push(["SONUÇ"],["Hazır değerler","","","","","",Z.hazir],["+ Tahsil edilecek alacaklar","","","","","",Z.alacak],["− Ödenecekler (kalan)","","","","","",Z.od],[Z.net>=0?"FAZLA":"AÇIK","","","","","",Math.abs(Z.net)],[],
+    ["Yalnız hazır değerlerle "+(Z.netNakit>=0?"fazla":"açık"),"","","","","",Math.abs(Z.netNakit)],["Yalnız asgari ödemelerle "+(Z.netAsg>=0?"fazla":"açık"),"","","","","",Math.abs(Z.netAsg)]);
+  return {name:"Nakit durumu",rows:r}; }
+function nkAfter(){ const n=nkVeri(), kay=()=>{ changed(); };
+  $("#nkExcel")?.addEventListener("click",()=>excel(`Kredi_karti_nakit_${TODAY}.xlsx`,[nkSheet()]));
+  $("#nkDonem")?.addEventListener("change",e=>{ NK.donem=e.target.value; render(); });
+  if(!S.canWrite) return;
+  $("#nkYukle")?.addEventListener("click",()=>$("#nkFile").click());
+  $("#nkFile")?.addEventListener("change",e=>{ const f=[...e.target.files]; if(f.length){ $("#nkYukle").textContent="Okunuyor…"; nkYukle(f); } });
+  document.querySelectorAll("[data-nkduz]").forEach(b=>b.addEventListener("click",()=>nkForm(b.dataset.nkduz||null)));
+  document.querySelectorAll("[data-nksil]").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.ok!=="1"){ b.dataset.ok="1"; b.textContent="Silinsin mi?"; return; } delete n.odemeler[b.dataset.nksil]; kay(); }));
+  document.querySelectorAll("[data-nktam]").forEach(b=>b.addEventListener("click",()=>{ const o=n.odemeler[b.dataset.nktam]; o.odenen=r2(+o.borc||0); kay(); }));
+  document.querySelectorAll("[data-nkodenen]").forEach(i=>i.addEventListener("change",()=>{ const o=n.odemeler[i.dataset.nkodenen], v=i.value.trim()?num(i.value):0; if(isNaN(v)) return toast("Tutarı sayı olarak girin"); o.odenen=r2(v); kay(); }));
+  document.querySelectorAll("[data-nkhes]").forEach(k=>k.addEventListener("change",()=>{ if(k.checked) delete n.hesapHaric[k.dataset.nkhes]; else n.hesapHaric[k.dataset.nkhes]=true; kay(); }));
+  document.querySelectorAll("[data-nkcari]").forEach(k=>k.addEventListener("change",()=>{ if(k.checked) delete n.cariHaric[k.dataset.nkcari]; else n.cariHaric[k.dataset.nkcari]=true; kay(); }));
+  $("#nkElle")?.addEventListener("click",()=>{ const id=uid("ne"); n.elle[id]={id,ad:"",tutar:0}; kay(); });
+  document.querySelectorAll("[data-nkead]").forEach(i=>i.addEventListener("change",()=>{ n.elle[i.dataset.nkead].ad=i.value.trim(); kay(); }));
+  document.querySelectorAll("[data-nketut]").forEach(i=>i.addEventListener("change",()=>{ const v=i.value.trim()?num(i.value):0; if(isNaN(v)) return toast("Tutarı sayı olarak girin"); n.elle[i.dataset.nketut].tutar=r2(v); kay(); }));
+  document.querySelectorAll("[data-nkesil]").forEach(b=>b.addEventListener("click",()=>{ delete n.elle[b.dataset.nkesil]; kay(); }));
+}
 
 /* ---------- KREDİ KARTI EKSTRESİ › LUCA FİŞİ (Ek modül: kkLuca; mali müşavirlik bürosu) ----------
    Banka kredi kartı ekstresinin PDF'ini okur; her harcamayı cari hesaba borç, kredi kartı hesabına alacak
@@ -4954,7 +5112,7 @@ Object.assign(ACT,{
 });
 
 /* ---------- sürüm ve otomatik güncelleme ---------- */
-const SURUM="1.19.0-önizleme";
+const SURUM="1.20.0-önizleme";
 document.querySelectorAll(".surumNo").forEach(e=>e.textContent=SURUM);
 try{ const eski=localStorage.getItem("skypro_surum"); if(eski&&eski!==SURUM) setTimeout(()=>toast("SKYPRO "+SURUM+" sürümüne güncellendi"),800); localStorage.setItem("skypro_surum",SURUM); }catch{}
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
