@@ -767,6 +767,7 @@ function firmaOzet(d){
 function mobilBaslat(mesaj){ S.mobil=true;
   try{ const t=JSON.parse(sessionStorage.getItem("skypro_mtok")||"null"); if(t&&t.exp>Date.now()+120000&&!GM.hazir()){ GM.token=t.token; GM.exp=t.exp; GM.email=t.email||""; GM.izinler=new Set(t.izinler||[]); } }catch{}
   if(GM.hazir()&&GM.izinler.has(DRIVE_SCOPE)) return mobilDosyalar(mesaj);
+  GM.yukle().catch(()=>{}); // Google aracı önceden yüklensin: dokununca açılan pencere telefon tarayıcısında engellenmesin
   startShow(`${mesaj?`<div class="notice">${esc(mesaj)}</div>`:""}${panel("Telefondan giriş",`<div class="pad" style="display:flex;flex-direction:column;gap:12px">
     <p style="margin:0">Telefonda firma dosyalarınız <b>Google Drive</b>'dan okunur. Kayıtları, ekstreleri ve raporları görebilirsiniz; <b>kayıt girme ve değiştirme yalnızca bilgisayardan</b> yapılır.</p>
     <p class="small muted" style="margin:0">SKYPRO klasörünüzün bulunduğu Google hesabıyla girin. Google'ın izin ekranında <b>Drive dosyalarını görme</b> izni istenir; dosyalar yalnızca bu telefonda, parolanızla açılır.</p>
